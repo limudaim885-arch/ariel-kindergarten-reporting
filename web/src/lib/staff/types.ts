@@ -203,3 +203,112 @@ export type StaffMetricsData = {
   months: MetricsMonth[];
   suppliers: { supplier_id: number; number: string; name: string; reports: number; bounced: number }[];
 };
+
+// ---------------------------------------------------------------------
+// Master data (migration 18): suppliers, kindergartens, engagements.
+// Phones arrive masked (050-***1234). The full number never reaches the browser.
+// ---------------------------------------------------------------------
+
+export type DirectoryContact = {
+  contact_id: number;
+  full_name: string;
+  phone: string;
+  email: string | null;
+  is_primary: boolean;
+  can_login: boolean;
+  is_active: boolean;
+  has_login: boolean;
+};
+
+export type DirectorySupplier = {
+  supplier_id: number;
+  number: string;
+  name: string;
+  vat_number: string | null;
+  email: string | null;
+  is_active: boolean;
+  /** Active engagements in the current school year. */
+  engagements: number;
+  contacts: DirectoryContact[];
+};
+
+export type DirectoryTeacher = {
+  assignment_id: number;
+  teacher_id: number;
+  full_name: string;
+  phone: string;
+  email: string | null;
+  is_substitute: boolean;
+  valid_from: string;
+  valid_to: string | null;
+  is_active: boolean;
+  has_login: boolean;
+};
+
+export type DirectoryKindergarten = {
+  kindergarten_id: number;
+  code: string;
+  name: string;
+  address: string | null;
+  supervisor_id: number | null;
+  supervisor_name: string | null;
+  referent_staff_user_id: number | null;
+  referent_name: string | null;
+  is_mine: boolean;
+  is_manual_track: boolean;
+  is_active: boolean;
+  engagements: number;
+  teachers: DirectoryTeacher[];
+};
+
+export type StaffDirectoryData = {
+  staff: StaffMember;
+  today: string;
+  current_year: number | null;
+  suppliers: DirectorySupplier[];
+  kindergartens: DirectoryKindergarten[];
+  supervisors: { supervisor_id: number; full_name: string }[];
+  staff_users: { staff_user_id: number; full_name: string }[];
+  /** Active people without a sign-in account yet (access.vw_pending_provisioning). */
+  pending_logins: number;
+};
+
+export type EngagementRow = {
+  engagement_id: number;
+  school_year_id: number;
+  supplier: { supplier_id: number; number: string; name: string; is_active: boolean };
+  kindergarten: Kindergarten & { is_active: boolean; supervisor_id: number | null; is_manual_track: boolean };
+  domain_id: number;
+  domain: string;
+  engagement_type_id: number;
+  engagement_type: string;
+  requires_supervisor_approval: boolean;
+  supervisor_approval: { supervisor_name: string; approved_on: string; notes: string | null } | null;
+  needs_supervisor_approval: boolean;
+  tariff: number;
+  max_sessions: number;
+  annual_budget: number;
+  source_note: string | null;
+  is_active: boolean;
+  session_cap: number;
+  amount_cap: number;
+  sessions_used: number;
+  amount_used: number;
+  is_blocked: boolean;
+  reports: number;
+};
+
+export type StaffEngagementsData = {
+  staff: StaffMember;
+  school_year_id: number;
+  years: { school_year_id: number; name: string; is_current: boolean }[];
+  domains: { domain_id: number; name: string }[];
+  types: { engagement_type_id: number; code: string; name: string; requires_supervisor_approval: boolean }[];
+  supervisors: { supervisor_id: number; full_name: string }[];
+  suppliers: Supplier[];
+  kindergartens: { kindergarten_id: number; code: string; name: string; supervisor_id: number | null }[];
+  engagements: EngagementRow[];
+};
+
+/** What a master-data form action returns when it does not redirect. */
+export type FormResult = { message: string } | undefined;

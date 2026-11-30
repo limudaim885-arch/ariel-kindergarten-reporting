@@ -312,3 +312,58 @@ export type StaffEngagementsData = {
 
 /** What a master-data form action returns when it does not redirect. */
 export type FormResult = { message: string } | undefined;
+
+// ---------------------------------------------------------------------
+// Audit log and settings (migration 20).
+// ---------------------------------------------------------------------
+
+export type AuditActorType = "STAFF" | "TEACHER" | "SUPPLIER_CONTACT" | "SYSTEM" | "DATABASE";
+export type AuditAction = "create" | "update" | "delete" | "report" | "other";
+
+export type AuditEvent = {
+  at: string;
+  actor_type: AuditActorType;
+  actor: string;
+  action: AuditAction;
+  entity: string;
+  entity_label: string;
+  /** Field names as in the database; values already masked and readable. */
+  changes: { field: string; from: string; to: string }[];
+  report_id?: number;
+  comment?: string;
+};
+
+export type StaffAuditData = { staff: StaffMember; from: string; to: string; total: number; events: AuditEvent[] };
+
+export type SystemSetting = {
+  key: string;
+  value: string | null;
+  type: "INT" | "DECIMAL" | "TEXT" | "BOOL";
+  description: string;
+  editable: boolean;
+  min: number | null;
+  max: number | null;
+  nullable: boolean;
+  used: string;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+export type PhoneLockout = {
+  user_type: "TEACHER" | "SUPPLIER_CONTACT" | null;
+  user_id: number | null;
+  full_name: string | null;
+  phone: string;
+  is_locked: boolean;
+  locked_until: string | null;
+  lock_count: number;
+  last_failed_at: string | null;
+};
+
+export type StaffSettingsData = {
+  staff: StaffMember;
+  /** Only ADMIN changes system settings. */
+  can_edit: boolean;
+  settings: SystemSetting[];
+  lockouts: PhoneLockout[];
+};

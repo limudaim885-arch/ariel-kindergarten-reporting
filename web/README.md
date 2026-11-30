@@ -24,12 +24,12 @@ npm run build                          # בנייה מלאה
 src/app/login, auth/       כניסה: ספק וגננת עם SMS, צוות עם Microsoft
 src/app/supplier/          מסכי הספק: בית, דיווח חדש, הדיווחים שלי
 src/app/teacher/           מסכי הגננת: תיבת אישורים, בדיקה ואישור, דיווחים שטופלו
-src/app/staff/             מסכי הרפרנטית (בבנייה)
+src/app/staff/             מסכי הרפרנטית: ראשי, תור אישורים, דיווחים, תקרות, דוח חודשי ומדדים
 src/app/api/health/        בדיקת זמינות (כולל חיבור למסד)
 src/components/            רכיבים משותפים: מבנה עמוד, תפריט, כרטיסים, סטטוסים
 src/lib/auth/              סשן, הרשאות ותהליך הכניסה
 src/lib/supabase/          חיבורים ל-Supabase (סשן משתמש, ומפתח שרת)
-src/lib/supplier, teacher/ קריאת הנתונים של כל תפקיד והטיפוסים שלהם
+src/lib/supplier, teacher, staff/ קריאת הנתונים של כל תפקיד והטיפוסים שלהם
 src/lib/csp.ts             מדיניות האבטחה של הדפדפן (CSP)
 src/lib/rate-limit.ts      הגבלת קצב לפעולות רגישות
 src/proxy.ts               רץ לפני כל בקשה: רענון סשן, CSP וחסימת עמודים למי שלא נכנס

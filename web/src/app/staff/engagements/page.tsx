@@ -61,11 +61,16 @@ export default async function StaffEngagements({ searchParams }: PageProps<"/sta
         title="התקשרויות ותעריפים"
         intro={`כל התקשרות היא שורה בטבלה המרכזת: ספק, גן, תחום, סוג, תעריף ותקרות. שנת הלימודים ${yearName}.`}
         action={
-          canAct ? (
-            <Link href={`/staff/engagements/new?year=${data.school_year_id}`} className={buttonClass}>
-              הוספת התקשרות
+          <div className="flex flex-wrap gap-2">
+            {canAct ? (
+              <Link href={`/staff/engagements/new?year=${data.school_year_id}`} className={buttonClass}>
+                הוספת התקשרות
+              </Link>
+            ) : null}
+            <Link href="/staff/import" className={secondaryButtonClass}>
+              ייבוא וייצוא מאקסל
             </Link>
-          ) : null
+          </div>
         }
       />
 

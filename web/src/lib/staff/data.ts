@@ -3,7 +3,15 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getAuthUser, requireAppUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { StaffCapsData, StaffMetricsData, StaffMonthlyData, StaffReportData, StaffReportsData } from "./types";
+import type {
+  StaffCapsData,
+  StaffDirectoryData,
+  StaffEngagementsData,
+  StaffMetricsData,
+  StaffMonthlyData,
+  StaffReportData,
+  StaffReportsData,
+} from "./types";
 
 /**
  * Staff data from the access.staff_* functions (migration 16). The database
@@ -58,4 +66,25 @@ export const getStaffMetrics = cache(async (): Promise<StaffMetricsData> => {
   const { data, error } = await createAdminClient().schema("access").rpc("staff_metrics", { p_auth_user_id: id });
   if (error) throw new Error(`access.staff_metrics: ${error.message}`);
   return data as StaffMetricsData;
+});
+
+/** Suppliers, kindergartens and the lists for their forms (migration 18). */
+export const getStaffDirectory = cache(async (): Promise<StaffDirectoryData> => {
+  const id = await staffAuthId();
+  const { data, error } = await createAdminClient().schema("access").rpc("staff_directory", { p_auth_user_id: id });
+  if (error) throw new Error(`access.staff_directory: ${error.message}`);
+  return data as StaffDirectoryData;
+});
+
+/** All engagements of one school year (null = the current year), or null for an unknown year. */
+export const getStaffEngagements = cache(async (year: number | null): Promise<StaffEngagementsData | null> => {
+  const id = await staffAuthId();
+  const { data, error } = await createAdminClient()
+    .schema("access")
+    .rpc("staff_engagements", { p_auth_user_id: id, p_school_year_id: year });
+  if (error) {
+    if (error.code === "22023") return null;
+    throw new Error(`access.staff_engagements: ${error.message}`);
+  }
+  return data as StaffEngagementsData;
 });

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser, requireAppUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
+  StaffAuditData,
   StaffCapsData,
   StaffDirectoryData,
   StaffEngagementsData,
@@ -11,6 +12,7 @@ import type {
   StaffMonthlyData,
   StaffReportData,
   StaffReportsData,
+  StaffSettingsData,
 } from "./types";
 
 /**
@@ -87,4 +89,24 @@ export const getStaffEngagements = cache(async (year: number | null): Promise<St
     throw new Error(`access.staff_engagements: ${error.message}`);
   }
   return data as StaffEngagementsData;
+});
+
+/** Audit events between two "YYYY-MM-DD" days (at most 92 days apart), or null when the range is not valid. */
+export const getStaffAudit = cache(async (from: string, to: string): Promise<StaffAuditData | null> => {
+  const id = await staffAuthId();
+  const { data, error } = await createAdminClient()
+    .schema("access")
+    .rpc("staff_audit", { p_auth_user_id: id, p_from: from, p_to: to });
+  if (error) {
+    if (error.code === "22023") return null;
+    throw new Error(`access.staff_audit: ${error.message}`);
+  }
+  return data as StaffAuditData;
+});
+
+export const getStaffSettings = cache(async (): Promise<StaffSettingsData> => {
+  const id = await staffAuthId();
+  const { data, error } = await createAdminClient().schema("access").rpc("staff_settings", { p_auth_user_id: id });
+  if (error) throw new Error(`access.staff_settings: ${error.message}`);
+  return data as StaffSettingsData;
 });

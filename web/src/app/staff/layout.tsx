@@ -18,6 +18,8 @@ export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
     { href: "/staff/directory", label: "ספקים וגנים" },
     { href: "/staff/monthly", label: "דוח חודשי" },
     { href: "/staff/metrics", label: "מדדים" },
+    { href: "/staff/audit", label: "יומן פעולות" },
+    { href: "/staff/settings", label: "הגדרות" },
   ];
 
   return (

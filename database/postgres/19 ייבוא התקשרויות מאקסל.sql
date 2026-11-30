@@ -132,8 +132,12 @@ BEGIN
             v_reason := 'תקרת מפגשים חסרה או לא תקינה (מספר שלם, 1 עד 500)';
         ELSIF v_budget IS NOT NULL AND (v_budget <= 0 OR v_budget > 1000000) THEN
             v_reason := 'תקרה כספית לא תקינה (1 עד 1,000,000 ₪)';
-        ELSIF v_teacher ~ '[/,;+&]| ו[א-ת]' THEN
-            v_reason := 'כמה גננות באותו תא. צריך שורה לכל גננת, או לשבץ אותן במסך הגן';
+        END IF;
+        -- כמה שמות באותו תא ("רחל ושרה", "רחל / שרה"): ההתקשרות נכנסת, הגננת לא משובצת.
+        -- " ו" יכול להיות גם תחילת שם משפחה (וייס), ולכן זו הערה ולא דחייה.
+        IF v_teacher ~ '[/,;+&]| ו[א-ת]' THEN
+            v_teacher_phone := NULL;
+            v_notes := v_notes || 'ייתכן שיש כמה גננות באותו תא, ולכן אף אחת לא שובצה. משבצים במסך הגן'::text;
         END IF;
 
         -- ---- ספק: קיים במסד, חדש בקובץ, או חדש ----
@@ -176,6 +180,7 @@ BEGIN
 
         IF v_reason IS NOT NULL THEN
             v_status := 'bad';
+            v_notes := ARRAY[]::text[];
             v_rejected := v_rejected || jsonb_build_object('line', v_line, 'reason', v_reason, 'raw', r);
         ELSIF v_status <> 'skip' THEN
             -- ---- הערות: מה ייווצר ומה חסר ----
@@ -193,7 +198,7 @@ BEGIN
             IF v_contact_phone_in IS NOT NULL AND v_contact_phone IS NULL THEN
                 v_notes := v_notes || 'נייד איש הקשר לא תקין, ולכן לא נוסף'::text;
             END IF;
-            IF v_teacher IS NOT NULL AND v_teacher_phone IS NULL THEN
+            IF v_teacher IS NOT NULL AND v_teacher_phone IS NULL AND v_teacher !~ '[/,;+&]| ו[א-ת]' THEN
                 v_notes := v_notes || 'אין נייד תקין לגננת, ולכן היא לא שובצה'::text;
             ELSIF v_teacher_phone IS NOT NULL AND v_kg_id IS NOT NULL AND NOT (v_new_kg ? v_code)
                   AND EXISTS (SELECT 1 FROM core.teacher_assignments a

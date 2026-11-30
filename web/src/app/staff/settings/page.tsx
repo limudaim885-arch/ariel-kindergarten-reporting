@@ -64,7 +64,11 @@ export default async function StaffSettings({ searchParams }: PageProps<"/staff/
                   <span className="block text-sm text-ink-muted">
                     {[
                       l.user_type === "TEACHER" ? "גננת" : l.user_type === "SUPPLIER_CONTACT" ? "איש קשר של ספק" : null,
-                      l.is_locked && l.locked_until ? `נעול עד ${formatDateTime(l.locked_until)}` : "לא נעול עכשיו",
+                      l.is_locked
+                        ? l.until_released || !l.locked_until
+                          ? "נעול עד שחרור"
+                          : `נעול עד ${formatDateTime(l.locked_until)}`
+                        : "לא נעול עכשיו",
                       l.lock_count > 1 ? `ננעל ${l.lock_count} פעמים` : null,
                     ]
                       .filter(Boolean)

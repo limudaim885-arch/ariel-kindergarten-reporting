@@ -23,7 +23,6 @@ const MSG = {
   tooMany: "בוצעו יותר מדי ניסיונות. יש לנסות שוב בעוד כמה דקות.",
   cannotSend: "לא ניתן לשלוח קוד כעת. יש לנסות שוב מאוחר יותר.",
   sendFailed: "שליחת הקוד נכשלה. יש לנסות שוב מאוחר יותר.",
-  cannotContinue: "לא ניתן להמשיך כעת. יש לנסות שוב מאוחר יותר.",
   exhausted: "הקוד נפסל אחרי מספר ניסיונות שגויים. יש לבקש קוד חדש.",
   wrongCode: "הקוד שגוי או שפג תוקפו.",
   failed: "אירעה תקלה. יש לנסות שוב.",
@@ -42,6 +41,17 @@ function cleanPhoneInput(input: PhoneInput): PhoneInput | null {
   if (!Number.isInteger(input.optionId) || input.optionId <= 0) return null;
   return { userType: input.userType, loginKey, optionId: input.optionId };
 }
+
+/**
+ * The phone is locked after too many wrong codes and stays locked until staff
+ * release it (migration 21). Only someone who already picked this phone sees
+ * this, so it reveals nothing about which suppliers or gardens exist.
+ */
+const LOCKED = {
+  ok: false,
+  locked: true,
+  message: "הכניסה נחסמה בגלל קודים שגויים. לשחרור נעילה יש ליצור קשר עם צוות אריאל.",
+} as const;
 
 function logError(where: string, err: unknown) {
   // Never log phone numbers, codes or emails.
@@ -81,6 +91,7 @@ export async function sendCode(input: PhoneInput): Promise<ActionResult> {
   try {
     const phone = await resolveLoginPhone(clean.userType, clean.loginKey, clean.optionId);
     if (!phone) return { ok: false, message: MSG.generic };
+    if ((await verifyStatus(phone)) === "LOCKED") return LOCKED;
     if (!(await canSendOtp(phone))) return { ok: false, message: MSG.cannotSend };
 
     const supabase = await createSessionClient();
@@ -113,14 +124,14 @@ export async function verifyCode(input: PhoneInput & { code: string }): Promise<
     if (!phone) return { ok: false, message: MSG.generic };
 
     const status = await verifyStatus(phone);
-    if (status === "LOCKED") return { ok: false, message: MSG.cannotContinue };
+    if (status === "LOCKED") return LOCKED;
     if (status === "CODE_EXHAUSTED") return { ok: false, message: MSG.exhausted, exhausted: true };
 
     const supabase = await createSessionClient();
     const { data, error } = await supabase.auth.verifyOtp({ phone, token: code, type: "sms" });
     if (error || !data.user) {
       const failed = await registerFailedAttempt(phone);
-      if (failed.locked_until) return { ok: false, message: MSG.cannotContinue };
+      if (failed.locked_until) return LOCKED;
       if (failed.code_exhausted) return { ok: false, message: MSG.exhausted, exhausted: true };
       return { ok: false, message: MSG.wrongCode };
     }

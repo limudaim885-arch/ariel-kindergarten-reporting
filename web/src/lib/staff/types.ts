@@ -355,6 +355,8 @@ export type PhoneLockout = {
   full_name: string | null;
   phone: string;
   is_locked: boolean;
+  /** Locked until staff release it (no end time). */
+  until_released: boolean;
   locked_until: string | null;
   lock_count: number;
   last_failed_at: string | null;

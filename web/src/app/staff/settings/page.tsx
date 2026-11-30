@@ -120,38 +120,20 @@ export default async function StaffSettings({ searchParams }: PageProps<"/staff/
                     <input type="hidden" name="key" value={s.key} />
                     <div>
                       <label htmlFor={`set-${s.key}`} className="mb-1 block text-xs text-ink-muted">
-                        {s.kind === "phone"
-                          ? "טלפון, או ריק"
-                          : s.min !== null && s.max !== null
-                            ? `${s.min} עד ${s.max}${s.nullable ? ", או ריק" : ""}`
-                            : "ערך"}
+                        {s.min !== null && s.max !== null ? `${s.min} עד ${s.max}${s.nullable ? ", או ריק" : ""}` : "ערך"}
                       </label>
-                      {s.kind === "phone" ? (
-                        <input
-                          id={`set-${s.key}`}
-                          name="value"
-                          type="tel"
-                          inputMode="tel"
-                          dir="ltr"
-                          maxLength={15}
-                          defaultValue={s.value ?? ""}
-                          placeholder="03-0000000"
-                          className={`${fieldClass} w-40`}
-                        />
-                      ) : (
-                        <input
-                          id={`set-${s.key}`}
-                          name="value"
-                          type="number"
-                          inputMode="numeric"
-                          min={s.min ?? undefined}
-                          max={s.max ?? undefined}
-                          step={1}
-                          required={!s.nullable}
-                          defaultValue={s.value ?? ""}
-                          className={`${fieldClass} w-28`}
-                        />
-                      )}
+                      <input
+                        id={`set-${s.key}`}
+                        name="value"
+                        type="number"
+                        inputMode="numeric"
+                        min={s.min ?? undefined}
+                        max={s.max ?? undefined}
+                        step={1}
+                        required={!s.nullable}
+                        defaultValue={s.value ?? ""}
+                        className={`${fieldClass} w-28`}
+                      />
                     </div>
                   </ActionForm>
                 ) : (

@@ -10,7 +10,6 @@ import {
   registerOtpSent,
   resetFailedAttempts,
   resolveLoginPhone,
-  supportPhone,
   verifyStatus,
 } from "@/lib/auth/access";
 import { HOME_BY_TYPE } from "@/lib/auth/session";
@@ -48,21 +47,11 @@ function cleanPhoneInput(input: PhoneInput): PhoneInput | null {
  * release it (migration 21). Only someone who already picked this phone sees
  * this, so it reveals nothing about which suppliers or gardens exist.
  */
-async function lockedResult(): Promise<{ ok: false; message: string; locked: true }> {
-  let phone: string | null = null;
-  try {
-    phone = await supportPhone();
-  } catch (err) {
-    logError("supportPhone", err);
-  }
-  return {
-    ok: false,
-    locked: true,
-    message: `הכניסה נחסמה בגלל קודים שגויים. כדי לשחרר את החסימה יש לפנות לחברה העירונית אריאל${
-      phone ? ` בטלפון ${phone}` : ""
-    }.`,
-  };
-}
+const LOCKED = {
+  ok: false,
+  locked: true,
+  message: "הכניסה נחסמה בגלל קודים שגויים. לשחרור נעילה יש ליצור קשר עם צוות אריאל.",
+} as const;
 
 function logError(where: string, err: unknown) {
   // Never log phone numbers, codes or emails.
@@ -102,7 +91,7 @@ export async function sendCode(input: PhoneInput): Promise<ActionResult> {
   try {
     const phone = await resolveLoginPhone(clean.userType, clean.loginKey, clean.optionId);
     if (!phone) return { ok: false, message: MSG.generic };
-    if ((await verifyStatus(phone)) === "LOCKED") return await lockedResult();
+    if ((await verifyStatus(phone)) === "LOCKED") return LOCKED;
     if (!(await canSendOtp(phone))) return { ok: false, message: MSG.cannotSend };
 
     const supabase = await createSessionClient();
@@ -135,14 +124,14 @@ export async function verifyCode(input: PhoneInput & { code: string }): Promise<
     if (!phone) return { ok: false, message: MSG.generic };
 
     const status = await verifyStatus(phone);
-    if (status === "LOCKED") return await lockedResult();
+    if (status === "LOCKED") return LOCKED;
     if (status === "CODE_EXHAUSTED") return { ok: false, message: MSG.exhausted, exhausted: true };
 
     const supabase = await createSessionClient();
     const { data, error } = await supabase.auth.verifyOtp({ phone, token: code, type: "sms" });
     if (error || !data.user) {
       const failed = await registerFailedAttempt(phone);
-      if (failed.locked_until) return await lockedResult();
+      if (failed.locked_until) return LOCKED;
       if (failed.code_exhausted) return { ok: false, message: MSG.exhausted, exhausted: true };
       return { ok: false, message: MSG.wrongCode };
     }

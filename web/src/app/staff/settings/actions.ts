@@ -34,7 +34,7 @@ async function staffCall(fn: string, args: Record<string, unknown>): Promise<For
 export async function saveSetting(fd: FormData): Promise<FormResult> {
   const key = text(fd, "key", 60);
   if (!key || !/^[A-Za-z]{2,60}$/.test(key)) return { message: MSG.invalid };
-  const result = await staffCall("staff_save_setting", { p_key: key, p_value: text(fd, "value", 20) ?? "" });
+  const result = await staffCall("staff_save_setting", { p_key: key, p_value: text(fd, "value", 10) ?? "" });
   if (result !== "ok") return result;
   revalidatePath("/staff", "layout");
   redirect(`/staff/settings?saved=${encodeURIComponent(key)}`);

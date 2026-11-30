@@ -339,8 +339,6 @@ export type SystemSetting = {
   key: string;
   value: string | null;
   type: "INT" | "DECIMAL" | "TEXT" | "BOOL";
-  /** How the value is edited: a whole number in [min, max], or a phone number. */
-  kind: "number" | "phone";
   description: string;
   editable: boolean;
   min: number | null;

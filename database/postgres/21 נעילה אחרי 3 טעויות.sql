@@ -3,7 +3,7 @@
    נעילת נייד אחרי 3 קודים שגויים, עד שרפרנטית משחררת
    ---------------------------------------------------------------------
    בקשת הלקוח (30.11): ספק או גננת שהקלידו 3 קודים שגויים ננעלים, ורואים
-   הודעה שיש לפנות לחברה העירונית אריאל. עד עכשיו (מיגרציה 10) הקוד נפסל
+   הודעה שלשחרור הנעילה יש ליצור קשר עם צוות אריאל. עד עכשיו (מיגרציה 10) הקוד נפסל
    אחרי 3 טעויות, והנייד ננעל רק אחרי 10 טעויות בשעה, ל-15 דקות.
 
    1. שני ערכים חדשים להגדרות הקיימות:
@@ -12,10 +12,8 @@
       OtpLockMinutes = 0            : הנעילה נמשכת עד שרפרנטית משחררת
                                       (locked_until = 'infinity').
       והערכים עצמם: 3 טעויות, בלי חלון זמן, עד שחרור.
-   2. הגדרה חדשה SupportPhone: טלפון לפניות שמוצג בהודעת הנעילה.
-   3. access.register_failed_attempt תומכת בשני הערכים החדשים.
-   4. access.support_phone(): הטלפון לפניות, להודעה במסך הכניסה.
-   5. מסך ההגדרות: נעילה עד שחרור מוצגת ככזו, והטווחים של ההגדרות עודכנו.
+   2. access.register_failed_attempt תומכת בשני הערכים החדשים.
+   3. מסך ההגדרות: נעילה עד שחרור מוצגת ככזו, והטווחים של ההגדרות עודכנו.
 
    חשוב: מי שיודע מספר ספק או סמל גן יכול לבקש קוד ולהקליד 3 קודים שגויים,
    וכך לנעול משתמש אמיתי עד שהרפרנטית משחררת. זו החלטת הלקוח. אפשר לחזור
@@ -40,12 +38,9 @@ UPDATE ref.settings SET setting_value = '0', updated_by = 'SYSTEM:migration-21',
 UPDATE ref.settings SET setting_value = '0', updated_by = 'SYSTEM:migration-21',
        description_he = 'משך נעילת נייד בדקות. 0 = עד שרפרנטית משחררת'
  WHERE setting_key = 'OtpLockMinutes';
-INSERT INTO ref.settings (setting_key, setting_value, value_type, description_he, updated_by)
-VALUES ('SupportPhone', NULL, 'TEXT', 'טלפון לפניות שמוצג למשתמש שננעל', 'SYSTEM:migration-21')
-ON CONFLICT (setting_key) DO NOTHING;
 
 -- ---------------------------------------------------------------------
--- 3. קוד שגוי
+-- 2. קוד שגוי
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION access.register_failed_attempt(p_phone text) RETURNS jsonb
 LANGUAGE plpgsql SET search_path = '' AS $$
@@ -93,15 +88,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------
--- 4. טלפון לפניות
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION access.support_phone() RETURNS text
-LANGUAGE sql STABLE SET search_path = '' AS $$
-    SELECT nullif(btrim(setting_value), '') FROM ref.settings WHERE setting_key = 'SupportPhone'
-$$;
-
--- ---------------------------------------------------------------------
--- 5. מסך ההגדרות
+-- 3. מסך ההגדרות
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION ops.setting_rules()
  RETURNS jsonb
@@ -122,8 +109,6 @@ AS $function$
                                          'used', 'בשימוש: נעילת נייד. 0 = נספרים עד כניסה מוצלחת'),
         'OtpMaxSendsPerHour',        jsonb_build_object('editable', true, 'min', 3, 'max', 20, 'nullable', false,
                                          'used', 'בשימוש: הגבלת שליחת קודים'),
-        'SupportPhone',              jsonb_build_object('editable', true, 'kind', 'phone', 'nullable', true,
-                                         'used', 'בשימוש: הודעת הנעילה במסך הכניסה'),
         'SubmissionDayOfMonth',      jsonb_build_object('editable', true, 'min', 1, 'max', 28, 'nullable', false,
                                          'used', 'עוד לא בשימוש. ישמש לתזכורות'),
         'TeacherReminderDays',       jsonb_build_object('editable', true, 'min', 1, 'max', 30, 'nullable', true,
@@ -161,7 +146,6 @@ BEGIN
                        'key', s.setting_key,
                        'value', s.setting_value,
                        'type', s.value_type,
-                       'kind', coalesce(v_rules -> s.setting_key ->> 'kind', 'number'),
                        'description', s.description_he,
                        'editable', coalesce((v_rules -> s.setting_key ->> 'editable')::boolean, false),
                        'min', (v_rules -> s.setting_key ->> 'min')::int,
@@ -194,57 +178,6 @@ BEGIN
     );
 END $function$;
 
-CREATE OR REPLACE FUNCTION access.staff_save_setting(p_auth_user_id uuid, p_key text, p_value text)
- RETURNS jsonb
- LANGUAGE plpgsql
- VOLATILE
- SET search_path TO ''
-AS $function$
-DECLARE
-    v_staff record;
-    v_rule  jsonb := ops.setting_rules() -> p_key;
-    v_value text  := nullif(btrim(coalesce(p_value, '')), '');
-    v_digits text;
-BEGIN
-    SELECT * INTO v_staff FROM ops.staff_member(p_auth_user_id);
-    IF v_staff.staff_user_id IS NULL OR v_staff.role_code <> 'ADMIN' THEN
-        RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501';
-    END IF;
-    PERFORM set_config('app.actor', 'STAFF:' || v_staff.staff_user_id, true);
-
-    IF v_rule IS NULL OR NOT (v_rule ->> 'editable')::boolean
-       OR NOT EXISTS (SELECT 1 FROM ref.settings s WHERE s.setting_key = p_key) THEN
-        RAISE EXCEPTION 'invalid input' USING ERRCODE = '22023';
-    END IF;
-
-    IF v_value IS NULL THEN
-        IF NOT (v_rule ->> 'nullable')::boolean THEN
-            RETURN ops.fail('יש למלא ערך.');
-        END IF;
-    ELSIF v_rule ->> 'kind' = 'phone' THEN
-        -- טלפון של משרד או נייד: 9 או 10 ספרות שמתחילות ב-0, עם מקפים או רווחים
-        v_digits := regexp_replace(v_value, '[\s-]', '', 'g');
-        IF v_digits !~ '^0[0-9]{8,9}$' OR v_value !~ '^[0-9\s-]{9,15}$' THEN
-            RETURN ops.fail('מספר הטלפון לא תקין. למשל 03-9061234 או 050-1234567.');
-        END IF;
-        v_value := CASE WHEN length(v_digits) = 10 THEN left(v_digits, 3) || '-' || right(v_digits, 7)
-                        WHEN v_digits ~ '^0[2-489]' THEN left(v_digits, 2) || '-' || right(v_digits, 7)
-                        ELSE left(v_digits, 3) || '-' || right(v_digits, 6) END;
-    ELSIF v_value !~ '^[0-9]{1,5}$'
-          OR v_value::int NOT BETWEEN (v_rule ->> 'min')::int AND (v_rule ->> 'max')::int THEN
-        RETURN ops.fail(format('הערך צריך להיות מספר שלם בין %s ל-%s.', v_rule ->> 'min', v_rule ->> 'max'));
-    ELSE
-        v_value := v_value::int::text;
-    END IF;
-
-    UPDATE ref.settings
-       SET setting_value = v_value,
-           updated_by = 'STAFF:' || v_staff.staff_user_id
-     WHERE setting_key = p_key;
-
-    RETURN jsonb_build_object('ok', true, 'id', 0);
-END $function$;
-
 -- ---------------------------------------------------------------------
 -- הרשאות: רק צד השרת
 -- ---------------------------------------------------------------------
@@ -254,10 +187,8 @@ DECLARE
 BEGIN
     FOREACH f IN ARRAY ARRAY[
         'access.register_failed_attempt(text)',
-        'access.support_phone()',
         'ops.setting_rules()',
-        'access.staff_settings(uuid)',
-        'access.staff_save_setting(uuid, text, text)'] LOOP
+        'access.staff_settings(uuid)'] LOOP
         EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
             EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, authenticated', f);

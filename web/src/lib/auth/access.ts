@@ -55,9 +55,6 @@ export const registerOtpSent = (phone: string, userType: UserType, optionId: num
 
 export const verifyStatus = (phone: string) => rpc<VerifyStatus>("verify_status", { p_phone: phone });
 
-/** Phone for help, shown to a locked user (setting SupportPhone, migration 21). Null when not set. */
-export const supportPhone = () => rpc<string | null>("support_phone", {});
-
 export const registerFailedAttempt = (phone: string) =>
   rpc<FailedAttempt>("register_failed_attempt", { p_phone: phone });
 

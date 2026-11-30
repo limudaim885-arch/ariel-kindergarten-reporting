@@ -64,7 +64,11 @@ export default async function StaffSettings({ searchParams }: PageProps<"/staff/
                   <span className="block text-sm text-ink-muted">
                     {[
                       l.user_type === "TEACHER" ? "גננת" : l.user_type === "SUPPLIER_CONTACT" ? "איש קשר של ספק" : null,
-                      l.is_locked && l.locked_until ? `נעול עד ${formatDateTime(l.locked_until)}` : "לא נעול עכשיו",
+                      l.is_locked
+                        ? l.until_released || !l.locked_until
+                          ? "נעול עד שחרור"
+                          : `נעול עד ${formatDateTime(l.locked_until)}`
+                        : "לא נעול עכשיו",
                       l.lock_count > 1 ? `ננעל ${l.lock_count} פעמים` : null,
                     ]
                       .filter(Boolean)
@@ -116,20 +120,38 @@ export default async function StaffSettings({ searchParams }: PageProps<"/staff/
                     <input type="hidden" name="key" value={s.key} />
                     <div>
                       <label htmlFor={`set-${s.key}`} className="mb-1 block text-xs text-ink-muted">
-                        {s.min !== null && s.max !== null ? `${s.min} עד ${s.max}${s.nullable ? ", או ריק" : ""}` : "ערך"}
+                        {s.kind === "phone"
+                          ? "טלפון, או ריק"
+                          : s.min !== null && s.max !== null
+                            ? `${s.min} עד ${s.max}${s.nullable ? ", או ריק" : ""}`
+                            : "ערך"}
                       </label>
-                      <input
-                        id={`set-${s.key}`}
-                        name="value"
-                        type="number"
-                        inputMode="numeric"
-                        min={s.min ?? undefined}
-                        max={s.max ?? undefined}
-                        step={1}
-                        required={!s.nullable}
-                        defaultValue={s.value ?? ""}
-                        className={`${fieldClass} w-28`}
-                      />
+                      {s.kind === "phone" ? (
+                        <input
+                          id={`set-${s.key}`}
+                          name="value"
+                          type="tel"
+                          inputMode="tel"
+                          dir="ltr"
+                          maxLength={15}
+                          defaultValue={s.value ?? ""}
+                          placeholder="03-0000000"
+                          className={`${fieldClass} w-40`}
+                        />
+                      ) : (
+                        <input
+                          id={`set-${s.key}`}
+                          name="value"
+                          type="number"
+                          inputMode="numeric"
+                          min={s.min ?? undefined}
+                          max={s.max ?? undefined}
+                          step={1}
+                          required={!s.nullable}
+                          defaultValue={s.value ?? ""}
+                          className={`${fieldClass} w-28`}
+                        />
+                      )}
                     </div>
                   </ActionForm>
                 ) : (

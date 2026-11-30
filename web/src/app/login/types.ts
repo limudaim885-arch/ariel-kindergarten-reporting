@@ -4,4 +4,4 @@ export type PhoneOption = { id: number; masked: string };
 
 export type ActionResult<T = object> =
   | ({ ok: true } & T)
-  | { ok: false; message: string; exhausted?: boolean };
+  | { ok: false; message: string; exhausted?: boolean; locked?: boolean };

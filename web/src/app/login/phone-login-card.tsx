@@ -30,6 +30,8 @@ export function PhoneLoginCard({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [exhausted, setExhausted] = useState(false);
+  // Locked after too many wrong codes: nothing more to try until staff release the phone.
+  const [locked, setLocked] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pending, startTransition] = useTransition();
   const focusRef = useRef<HTMLInputElement>(null);
@@ -49,10 +51,11 @@ export function PhoneLoginCard({
     return () => clearTimeout(timer);
   }, [secondsLeft]);
 
-  function fail(message: string, wasExhausted = false) {
+  function fail(message: string, wasExhausted = false, wasLocked = false) {
     setError(message);
     setInfo(null);
-    setExhausted(wasExhausted);
+    setExhausted(wasExhausted || wasLocked);
+    setLocked(wasLocked);
   }
 
   function back() {
@@ -63,12 +66,13 @@ export function PhoneLoginCard({
     setError(null);
     setInfo(null);
     setExhausted(false);
+    setLocked(false);
   }
 
   function send(id: number) {
     startTransition(async () => {
       const result = await sendCode({ userType, loginKey, optionId: id });
-      if (!result.ok) return fail(result.message);
+      if (!result.ok) return fail(result.message, false, result.locked);
       setOptionId(id);
       setCode("");
       setError(null);
@@ -104,7 +108,7 @@ export function PhoneLoginCard({
       // On success the action redirects; a returned value is always a failure.
       const result = await verifyCode({ userType, loginKey, optionId, code });
       if (result && !result.ok) {
-        fail(result.message, result.exhausted);
+        fail(result.message, result.exhausted, result.locked);
         setCode("");
       }
     });
@@ -154,7 +158,13 @@ export function PhoneLoginCard({
                   name={`${idPrefix}-phone`}
                   value={o.id}
                   checked={optionId === o.id}
-                  onChange={() => setOptionId(o.id)}
+                  onChange={() => {
+                    setOptionId(o.id);
+                    // Another phone may not be locked.
+                    setLocked(false);
+                    setExhausted(false);
+                    setError(null);
+                  }}
                   className="size-4 accent-[var(--accent)]"
                 />
                 <span dir="ltr" className="tabular-nums">{o.masked}</span>
@@ -162,7 +172,7 @@ export function PhoneLoginCard({
             ))}
           </fieldset>
           <div className="flex-1" />
-          <PrimaryButton disabled={pending || optionId === null}>שליחת קוד ב-SMS</PrimaryButton>
+          <PrimaryButton disabled={pending || optionId === null || locked}>שליחת קוד ב-SMS</PrimaryButton>
           <div className="mt-3 flex justify-end">
             <LinkButton onClick={back}>חזרה</LinkButton>
           </div>
@@ -198,7 +208,7 @@ export function PhoneLoginCard({
           <div className="mt-3 flex items-center justify-between gap-2">
             <LinkButton
               onClick={() => optionId !== null && send(optionId)}
-              disabled={pending || secondsLeft > 0}
+              disabled={pending || secondsLeft > 0 || locked}
             >
               שליחת קוד חדש
             </LinkButton>

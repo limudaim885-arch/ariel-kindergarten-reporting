@@ -2,7 +2,7 @@
 
 # האפליקציה: דיווח הגנים
 
-אפליקציית Next.js (App Router, TypeScript) שמתפרסמת ב-Vercel בכתובת https://ariel-reporting.vercel.app. הנתונים והכניסה ב-Supabase. ההנחיות המלאות לפיתוח נמצאות ב-[CLAUDE.md](../CLAUDE.md).
+אפליקציית Next.js (App Router, TypeScript) שמתפרסמת ב-Vercel בכתובת https://gan.ariel-jer.org.il (וגם בכתובת הקודמת https://ariel-reporting.vercel.app). הנתונים והכניסה ב-Supabase. ההנחיות המלאות לפיתוח נמצאות ב-[CLAUDE.md](../CLAUDE.md).
 
 ## הרצה מקומית
 ```

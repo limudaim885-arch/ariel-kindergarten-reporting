@@ -70,5 +70,5 @@
 - הודעות commit ברורות, בעברית או באנגלית.
 
 ## נקודות פתוחות
-- ה-API של 019: אחרי החתימה, כותבים Edge Function ששולחת SMS ומחליפים את ה-hook הזמני (`access.send_sms_hook`).
+- ה-API של 019: ה-Edge Function כבר כתובה (`supabase/functions/send-sms-019`, הוראות הפעלה ב-README שלה). כשהחשבון ב-019 נפתח: פורסים אותה, מגדירים את ה-Send SMS Hook ל-HTTPS ואת הסודות, ואחר כך מוחקים את ה-hook הזמני (`access.send_sms_hook`) במיגרציה חדשה.
 - כניסת צוות עם Microsoft: הסוד (Client Secret) של האפליקציה ב-Entra ID מוזן ב-Supabase על ידי אילן, ופג ב-25.11.2027. צריך להחליף אותו לפני כן.

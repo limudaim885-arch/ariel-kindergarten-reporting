@@ -17,6 +17,8 @@ export default async function StaffSettings({ searchParams }: PageProps<"/staff/
   const unlocked = sp.unlocked === "1";
   const editable = data.settings.filter((s) => s.editable);
   const fixed = data.settings.filter((s) => !s.editable);
+  // OtpLockMinutes 0 (or missing) = a locked phone stays locked until staff release it.
+  const locksUntilReleased = !Number(data.settings.find((s) => s.key === "OtpLockMinutes")?.value);
 
   return (
     <>
@@ -47,8 +49,10 @@ export default async function StaffSettings({ searchParams }: PageProps<"/staff/
 
       <Panel title={`ניידים נעולים (${data.lockouts.filter((l) => l.is_locked).length})`}>
         <p className="mb-3 text-sm text-ink-muted">
-          נייד ננעל אחרי ניסיונות כניסה שגויים רבים, ומשתחרר לבד כשהזמן עובר. כאן רואים גם ניידים שננעלו יותר מפעם אחת,
-          שזה סימן לבדוק מה קרה.
+          {locksUntilReleased
+            ? "נייד ננעל אחרי כמה קודים שגויים, ונשאר נעול עד שמשחררים אותו כאן."
+            : "נייד ננעל אחרי כמה קודים שגויים, ומשתחרר לבד כשזמן הנעילה עובר. אפשר גם לשחרר אותו כאן."}{" "}
+          כאן רואים גם ניידים שננעלו יותר מפעם אחת, שזה סימן לבדוק מה קרה.
         </p>
         {data.lockouts.length === 0 ? (
           <p className="text-ink-muted">אין ניידים נעולים.</p>

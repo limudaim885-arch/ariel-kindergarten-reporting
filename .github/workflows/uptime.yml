@@ -1,45 +1,62 @@
-name: Uptime check
+name: URGENT - Uptime check
 
-# Every 15 minutes, check that the live sites answer. If a check fails the run
-# fails, and GitHub emails the repository owner (Settings > Notifications >
-# Actions: "Send notifications for failed workflows only").
+# Check that the live app, the login page and the database answer. If a check
+# fails the run fails, and GitHub emails the repository owner (Settings >
+# Notifications > Actions: "Send notifications for failed workflows only").
+# The workflow name is part of the email subject, so a mail filter can mark it
+# as important: "Run failed: URGENT - Uptime check".
+#
+# The checks go straight to Vercel and not to https://gan.ariel-jer.org.il:
+# since 2026-12-16 that address answers 403 to GitHub's servers (probably bot
+# protection in Cloudflare), so every run failed while the site was up. This
+# means a DNS, certificate or Cloudflare problem is not detected here. Move back
+# to the public address once /api/health is allowed there.
+#
+# To avoid false alarms, a check fails only after 5 attempts over about 2 minutes.
+# GitHub delays scheduled runs under load, so in practice this runs a few times a day.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions: {}
 
+env:
+  APP_URL: https://ariel-reporting.vercel.app
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Web app and database answer (health check)
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            code=$(curl -s -o /tmp/health.json -w "%{http_code}" --max-time 20 https://gan.ariel-jer.org.il/api/health || true)
+          for attempt in 1 2 3 4 5; do
+            code=$(curl -s -o /tmp/health.json -w "%{http_code}" --max-time 20 "$APP_URL/api/health" || true)
             if [ "$code" = "200" ] && grep -q '"status":"ok"' /tmp/health.json; then
               echo "health OK (attempt $attempt)"; exit 0
             fi
-            echo "attempt $attempt: HTTP $code"; sleep 15
+            echo "attempt $attempt: HTTP $code"
+            if [ "$attempt" -lt 5 ]; then sleep 30; fi
           done
-          echo "::error::https://gan.ariel-jer.org.il/api/health is not answering ok (the app or the database is down)"
+          echo "::error::$APP_URL/api/health is not answering ok (the app or the database is down)"
           exit 1
       - name: Web app login page answers 200
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            code=$(curl -s -o /tmp/login.html -w "%{http_code}" --max-time 20 https://gan.ariel-jer.org.il/login || true)
+          for attempt in 1 2 3 4 5; do
+            code=$(curl -s -o /tmp/login.html -w "%{http_code}" --max-time 20 "$APP_URL/login" || true)
             if [ "$code" = "200" ] && grep -q "<html" /tmp/login.html; then
               echo "web app OK (attempt $attempt)"; exit 0
             fi
-            echo "attempt $attempt: HTTP $code"; sleep 15
+            echo "attempt $attempt: HTTP $code"
+            if [ "$attempt" -lt 5 ]; then sleep 30; fi
           done
-          echo "::error::https://gan.ariel-jer.org.il/login is not answering 200"
+          echo "::error::$APP_URL/login is not answering 200"
           exit 1
-      - name: Static demo answers 200
+      # The demo is not the live system: a problem there is only a warning, with no email.
+      - name: Static demo answers 200 (warning only)
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -47,5 +64,4 @@ jobs:
             if [ "$code" = "200" ]; then echo "static demo OK (attempt $attempt)"; exit 0; fi
             echo "attempt $attempt: HTTP $code"; sleep 15
           done
-          echo "::error::https://arielproject.vercel.app/ is not answering 200"
-          exit 1
+          echo "::warning::https://arielproject.vercel.app/ is not answering 200"
